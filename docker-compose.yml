@@ -1,6 +1,7 @@
 services:
   mosquitto:
     image: eclipse-mosquitto:2
+    restart: unless-stopped
     ports:
       - "1883:1883"
     environment:
@@ -36,6 +37,14 @@ services:
       interval: 2s
       timeout: 5s
       retries: 15
+
+  frontend:
+    build: ./applications/frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
 
   backend:
     build: ./applications/backend
