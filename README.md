@@ -60,17 +60,18 @@ O coletor do inversor usa um arquivo próprio: `applications/sungrow-collector/.
 | `backend` | 8000 | aplica as migrações ao iniciar |
 | `mlflow` | 5000 | apenas em `localhost` |
 | `airflow` | 8081 | apenas em `localhost` |
+| `frontend` | 5173 | dashboard (nginx com o build do React; repassa `/api` para o backend) |
 | `sungrow-collector`, `weather-station`, `ml` | — | sem porta exposta |
 
-O frontend roda à parte:
+O dashboard fica em `http://localhost:5173`. O serviço `ml` roda um treino completo ao subir e termina; depois disso o Airflow cuida da inferência (de hora em hora) e do retreino (toda segunda-feira).
+
+Para desenvolver o frontend com hot-reload, fora do Docker:
 
 ```bash
 cd applications/frontend
 npm install
 npm run dev
 ```
-
-Fica em `http://localhost:5173`, com proxy de `/api` para o backend.
 
 Para desenvolver com hot-reload do backend e Jupyter Lab em `localhost:8888`:
 
@@ -201,6 +202,7 @@ Os mesmos comandos, mais `ruff` e `mypy`, rodam no GitHub Actions a cada push (`
 ├── esp32-esp8266/            SE — firmware
 ├── schematics/               SE — esquemático das ligações (SVG e PNG)
 ├── docs/                     SE — relatório final (CSBC) e do Check Point (PDF)
+├── reports/                  AM/ML1 — relatório final (SBC, PDF)
 ├── data/raw/                 AM/ML1 — dados do INMET usados na comparação
 ├── notebooks/                AM/ML1 — análise exploratória
 ├── src/                      AM/ML1 — features, treino e previsão
@@ -209,7 +211,15 @@ Os mesmos comandos, mais `ruff` e `mypy`, rodam no GitHub Actions a cada push (`
 └── requirements.txt          AM/ML1 — dependências Python
 ```
 
-O edital do AM/ML1 sugere um dashboard próprio em `/app`. Como ele também exige mostrar métricas do SE, o dashboard foi consolidado em `/applications/frontend`, ajuste previsto no próprio edital.
+O edital do AM/ML1 sugere a estrutura abaixo; o próprio edital permite ajustes. Como o repositório é compartilhado com o SE, as pastas equivalentes ficam assim:
+
+| Sugerido no edital do AM/ML1 | Neste repositório |
+|---|---|
+| `embedded/` | `esp32-esp8266/` (ESP32 físico) e `applications/weather-station/` (embarcado simulado) |
+| `api/` | `applications/backend/` (API com as inferências) |
+| `app/` | `applications/frontend/` (dashboard único, que também mostra as métricas do SE, como o edital pede) |
+| `mlruns/` | `mlruns/server/` (banco e artefatos do servidor do MLflow; fora do git) |
+| `data/`, `notebooks/`, `src/`, `dags/`, `reports/` | iguais |
 
 ## SE — Sistemas Embarcados
 
@@ -223,8 +233,15 @@ Cronograma (SE 2026.2):
 
 ## AM/ML1 — Aprendizado de Máquina (Machine Learning I)
 
+- **Autor:** Kauan Victório Novello de Souza ([@kauan-novello](https://github.com/kauan-novello))
 - **Instituição:** CESAR School
 - **Nome da solução:** SolarSense
+- **Relatório:** [`reports/SolarSense_Relatorio_ML.pdf`](reports/SolarSense_Relatorio_ML.pdf)
+- **Google Sites:** não se aplica; o site é um entregável do Projeto 6, que o autor não cursa.
+
+O modelo estima a energia que a usina deveria gerar a cada hora a partir do clima (radiação, temperatura do ar, hora e época do ano). Comparar esse valor com a geração real do inversor mostra se a usina está rendendo o esperado. Os dados vêm de uma usina real de 36 kWp em Jaboatão dos Guararapes (PE).
+
+- Dados: histórico do inversor (alvo) e clima horário da Open-Meteo nas coordenadas da usina (features); EDA em `notebooks/01_eda.ipynb`.
 - Modelos: KNN, Árvore de Decisão, Random Forest, AdaBoost e Multilayer Perceptron, comparados via MLflow.
 - Validação: holdout temporal, validação cruzada em série temporal e Grid Search.
 - O dashboard inclui métricas do modelo e métricas do SE, servidas pela API do Backend.
